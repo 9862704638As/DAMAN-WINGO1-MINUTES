@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daman WinGo 1 Minute Prediction</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #121214; color: #fff; margin: 0; padding: 20px; }
+        .container { max-width: 700px; margin: 0 auto; background: #1a1a1e; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        h2 { color: #00ff87; border-bottom: 2px solid #2a2a30; padding-bottom: 10px; margin-top: 0; text-align: center; font-weight: 700; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .card { background: #222226; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #2a2a30; }
+        .card h3 { margin: 0 0 5px 0; font-size: 0.85rem; color: #aaa; text-transform: uppercase; }
+        .card p { margin: 0; font-size: 1.6rem; font-weight: bold; color: #00ff87; }
+        .prediction-box { background: #222226; border-left: 4px solid #00ff87; padding: 15px; margin-bottom: 20px; border-radius: 0 8px 8px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #2a2a30; }
+        th { background: #222226; color: #00ff87; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
+        .BIG { background: #ffaa00; color: #000; }
+        .SMALL { background: #00a8ff; color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Daman WinGo 1 Min Prediction</h2>
+    
+    <div class="grid">
+        <div class="card">
+            <h3>Total Tested</h3>
+            <p id="stat-total">0</p>
+        </div>
+        <div class="card">
+            <h3>Matches</h3>
+            <p id="stat-win" style="color: #00ff87;">0</p>
+        </div>
+        <div class="card">
+            <h3>Accuracy Rate</h3>
+            <p id="stat-rate" style="color: #ffaa00;">0%</p>
+        </div>
+    </div>
+
+    <div class="prediction-box">
+        <span style="color: #aaa; font-size: 0.9rem;">🎯 Simulated Pattern Target:</span>
+        <div style="font-size: 1.2rem; margin-top: 5px;">
+            Period <strong id="next-period">Loading...</strong> ➔ <span id="next-pred" class="badge SMALL">Calculating</span>
+        </div>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Period ID</th>
+                <th>Actual Number</th>
+                <th>Actual Size</th>
+            </tr>
+        </thead>
+        <tbody id="data-table-body">
+            <tr><td colspan="3">Syncing with server API stream...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    async function refreshDashboard() {
+        try {
+            const response = await fetch('http://127.0.0.1:5000/api/live_data');
+            const dataset = await response.json();
+            
+            document.getElementById('stat-total').innerText = dataset.stats.total_simulations;
+            document.getElementById('stat-win').innerText = dataset.stats.correct_predictions;
+            
+            let rate = 0;
+            if (dataset.stats.total_simulations > 0) {
+                rate = ((dataset.stats.correct_predictions / dataset.stats.total_simulations) * 100).toFixed(1);
+            }
+            document.getElementById('stat-rate').innerText = rate + "%";
+            
+            document.getElementById('next-period').innerText = dataset.next_period;
+            const predBox = document.getElementById('next-pred');
+            predBox.innerText = dataset.next_prediction;
+            predBox.className = `badge ${dataset.next_prediction}`;
+
+            const tableBody = document.getElementById('data-table-body');
+            tableBody.innerHTML = '';
+            
+            dataset.history.forEach(round => {
+                const size = parseInt(round.number) <= 4 ? "SMALL" : "BIG";
+                tableBody.innerHTML += `<tr>
+                    <td><strong>${round.issueNumber}</strong></td>
+                    <td>${round.number}</td>
+                    <td><span class="badge ${size}">${size}</span></td>
+                </tr>`;
+            });
+        } catch (e) { 
+            console.error("Sync error:", e); 
+        }
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 4000);
+</script>
+
+</body>
+</html>
